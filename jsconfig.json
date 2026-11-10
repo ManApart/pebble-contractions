@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "baseUrl": ".",
+    "paths": {
+      "commodetto/*": ["node_modules/@moddable/typings/commodetto/*"],
+      "piu/*": ["node_modules/@moddable/typings/piu/*"],
+      "pebble/button": ["node_modules/@moddable/typings/pebble/button"]
+    },
+    "types": [
+      "./node_modules/@moddable/typings/pebble/global",
+      "./node_modules/@moddable/typings/piu/MC"
+    ]
+  },
+  "include": ["src/embeddedjs/**/*.js"]
+}

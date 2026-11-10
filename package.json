@@ -2,9 +2,10 @@
   "name": "contractions",
   "author": "ManApart",
   "version": "1.0.0",
-  "keywords": ["pebble-app"],
+  "keywords": [
+    "pebble-app"
+  ],
   "private": true,
-  "dependencies": {},
   "pebble": {
     "displayName": "Contractions",
     "uuid": "827f4205-a74e-4f6e-b5b1-71f3492553ef",
@@ -18,11 +19,15 @@
     "watchapp": {
       "watchface": false
     },
+    "usesPermissions": [],
     "messageKeys": [
       "dummy"
     ],
     "resources": {
       "media": []
     }
+  },
+  "devDependencies": {
+    "@moddable/typings": "^10.1.0"
   }
 }
