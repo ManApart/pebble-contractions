@@ -1,10 +1,16 @@
+import WakeUp from "pebble/wakeup";
+import Vibes from "pebble/vibes";
+
 const STARTS_KEY = "contractionStarts";
 const DURATIONS_KEY = "contractionDurations";
+const WAKEUP_KEY = "contractionWakeupId";
 
 export default class Contractions {
     constructor() {
         this.starts = JSON.parse(localStorage.getItem(STARTS_KEY) || "[]");
         this.durations = JSON.parse(localStorage.getItem(DURATIONS_KEY) || "[]");
+        watch.addEventListener("wakeup", wake => this.onWakeup(wake));
+        if (watch.wake) this.onWakeup(watch.wake);
     }
 
     get running() {
@@ -62,6 +68,39 @@ export default class Contractions {
         }
     }
 
+    cancelWakeup() {
+        const stored = localStorage.getItem(WAKEUP_KEY);
+        if (stored === null) return;
+        WakeUp.cancel(Number(stored));
+        localStorage.removeItem(WAKEUP_KEY);
+    }
+
+    scheduleWakeup() {
+        this.cancelWakeup();
+        const estimate = this.nextEstimate;
+        if (estimate === null) return;
+        const time = Math.ceil(estimate) * 1000;
+        if (time <= Date.now()) return;
+        const id = WakeUp.schedule(time, 0, false);
+        if (id < 0) {
+            console.log("Could not schedule contraction wakeup: " + id);
+            return;
+        }
+        try {
+            localStorage.setItem(WAKEUP_KEY, String(id));
+        } catch (error) {
+            WakeUp.cancel(id);
+            throw error;
+        }
+    }
+
+    onWakeup(wake) {
+        const stored = localStorage.getItem(WAKEUP_KEY);
+        if (stored === null || Number(stored) !== wake.id) return;
+        this.cancelWakeup();
+        if (!this.running) Vibes.shortPulse();
+    }
+
     toggle(now) {
         const running = this.running;
         const values = running ? this.durations : this.starts;
@@ -75,6 +114,16 @@ export default class Contractions {
             localStorage.setItem(running ? DURATIONS_KEY : STARTS_KEY, JSON.stringify(values));
         } catch (error) {
             values.pop();
+            return;
+        }
+        try {
+            if (running) {
+                this.scheduleWakeup();
+            } else {
+                this.cancelWakeup();
+            }
+        } catch (error) {
+            console.log("Could not update contraction wakeup: " + error);
         }
     }
 }
