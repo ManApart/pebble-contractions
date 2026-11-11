@@ -7,10 +7,13 @@ export default function createHistoryScreen(history, clock, duration) {
     const top = screen.round ? 68 : 60;
     const rows = [];
     let offset = 0;
+    let selected = 0;
+    let confirmation = null;
     const captionStyle = new Style({font: "bold 14px Gothic", color: "silver", horizontal: "center"});
-    const valueStyle = new Style({font: "18px Gothic", color: "white", horizontal: "center"});
+    const valueStyle = new Style({font: "18px Gothic", color: ["white", "black"], horizontal: "center"});
     const titleStyle = new Style({font: "bold 18px Gothic", color: "white", horizontal: "center"});
     const divider = new Skin({fill: "gray"});
+    const rowSkin = new Skin({fill: ["black", "white"]});
 
     const contents = [
         new Label(null, {
@@ -25,14 +28,16 @@ export default function createHistoryScreen(history, clock, duration) {
 
     for (let index = 0; index < rowCount; index++) {
         const labels = columns(valueStyle, ["", "", ""], 28);
-        rows.push(labels);
-        contents.push(new Container(null, {
+        const container = new Container(null, {
             left: inset, right: inset, top: top + index * rowHeight, height: rowHeight,
+            skin: rowSkin,
             contents: [
                 ...labels,
                 new Content(null, {left: 0, right: 0, bottom: 0, height: 1, skin: divider}),
             ],
-        }));
+        });
+        rows.push({labels, container, index: null});
+        contents.push(container);
     }
 
     const position = new Label(null, {
@@ -47,28 +52,80 @@ export default function createHistoryScreen(history, clock, duration) {
         left: 0, right: 0, top: 0, bottom: 0, contents,
     });
 
+    function showConfirmation(index) {
+        confirmation = new Container(null, {
+            left: inset, right: inset, height: 60,
+            skin: new Skin({fill: "black", stroke: "white", borders: {left: 1, right: 1, top: 1, bottom: 1}}),
+            contents: [
+                new Label(null, {left: 0, right: 0, top: 4, height: 26, style: titleStyle, string: "DELETE?"}),
+                new Label(null, {
+                    left: 0, right: 0, top: 30, height: 26, style: valueStyle,
+                    string: clock(history.starts[index]) + " / " + duration(history.durations[index]),
+                }),
+            ],
+        });
+        screenContent.add(confirmation);
+    }
+
+    function dismissConfirmation() {
+        screenContent.remove(confirmation);
+        confirmation = null;
+    }
+
     function update() {
         const count = history.durations.length;
+        selected = Math.max(0, Math.min(selected, count - 1));
         offset = Math.min(offset, Math.max(0, count - rowCount));
+        if (selected < offset) offset = selected;
+        if (selected >= offset + rowCount) offset = selected - rowCount + 1;
         empty.visible = count === 0;
         for (let row = 0; row < rowCount; row++) {
             const index = count - 1 - offset - row;
-            const labels = rows[row];
-            labels[0].string = index >= 0 ? clock(history.starts[index]) : "";
-            labels[1].string = index >= 0 ? duration(history.durations[index]) : "";
-            labels[2].string = index >= 0
-                ? (index > 0 ? duration(history.starts[index] - history.starts[index - 1]) : "--:--")
-                : "";
+            const {labels, container} = rows[row];
+            const state = index >= 0 && offset + row === selected ? 1 : 0;
+            container.state = state;
+            container.visible = index >= 0;
+            for (const label of labels) label.state = state;
+            if (rows[row].index !== index) {
+                rows[row].index = index;
+                labels[0].string = index >= 0 ? clock(history.starts[index]) : "";
+                labels[1].string = index >= 0 ? duration(history.durations[index]) : "";
+                labels[2].string = index >= 0
+                    ? (index > 0 ? duration(history.starts[index] - history.starts[index - 1]) : "--:--")
+                    : "";
+            }
         }
-        position.string = count ? `${offset + 1}-${Math.min(offset + rowCount, count)} / ${count}` : "";
+        position.string = count ? `${selected + 1} / ${count}` : "";
     }
 
     return {
         content: screenContent,
         update,
         scroll(direction) {
-            offset = Math.max(0, Math.min(offset + direction, history.durations.length - rowCount));
+            if (confirmation) return;
+            const next = Math.max(0, Math.min(selected + direction, history.durations.length - 1));
+            if (next === selected) return;
+            selected = next;
             update();
+        },
+        select() {
+            const count = history.durations.length;
+            if (!count) return;
+            const index = count - 1 - selected;
+            if (!confirmation) {
+                showConfirmation(index);
+            } else {
+                // Release the dialog before allocating serialized history strings.
+                dismissConfirmation();
+                history.delete(index);
+                for (const row of rows) row.index = null;
+                update();
+            }
+        },
+        cancelDelete() {
+            if (!confirmation) return false;
+            dismissConfirmation();
+            return true;
         },
     };
 }

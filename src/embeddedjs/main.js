@@ -8,6 +8,7 @@ let historyScreen = null;
 class ApplicationBehavior extends Behavior {
     onPressBack(application) {
         if (!historyScreen) return false;
+        if (historyScreen.cancelDelete()) return true;
         application.replace(historyScreen.content, mainScreen);
         historyScreen = null;
         update();
@@ -127,13 +128,17 @@ const application = new Application(null, {
 
 const button = new Button({
     types: ["select", "up", "down"],
-    onPush(down, type) {
-        if (!down) return;
+    single: {repeat: 150},
+    onPush(down, type, recognizer, count, repeat) {
+        if (!down || recognizer !== "single") return;
+        if (type === "select" && repeat) return;
         if (historyScreen) {
             if (type === "up" || type === "down") {
                 historyScreen.scroll(type === "down" ? 1 : -1);
+            } else if (type === "select") {
+                historyScreen.select();
             }
-        } else if (type === "up") {
+        } else if (type === "up" && !repeat) {
             showHistory();
         } else if (type === "select") {
             history.toggle(Math.floor(Date.now() / 1000));

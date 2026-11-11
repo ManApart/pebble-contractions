@@ -3,8 +3,6 @@ const DURATIONS_KEY = "contractionDurations";
 
 export default class Contractions {
     constructor() {
-        this.starts = [];
-        this.durations = [];
         this.starts = JSON.parse(localStorage.getItem(STARTS_KEY) || "[]");
         this.durations = JSON.parse(localStorage.getItem(DURATIONS_KEY) || "[]");
     }
@@ -30,6 +28,18 @@ export default class Contractions {
         return this.lastEnd + total / (this.durations.length - first);
     }
 
+    delete(index) {
+        if (index < 0 || index >= this.durations.length) return;
+        removeAt(this.starts, index);
+        removeAt(this.durations, index);
+        try {
+            localStorage.setItem(DURATIONS_KEY, JSON.stringify(this.durations));
+            localStorage.setItem(STARTS_KEY, JSON.stringify(this.starts));
+        } catch (error) {
+            console.log("Could not save contraction deletion: " + error);
+        }
+    }
+
     toggle(now) {
         const running = this.running;
         const values = running ? this.durations : this.starts;
@@ -46,4 +56,12 @@ export default class Contractions {
             values.pop();
         }
     }
+}
+
+// Shift in place rather than allocating copies or splice result arrays.
+function removeAt(values, index) {
+    for (let position = index; position < values.length - 1; position++) {
+        values[position] = values[position + 1];
+    }
+    values.pop();
 }
