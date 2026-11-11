@@ -1,52 +1,84 @@
 import {} from "piu/MC";
 import Button from "pebble/button";
 import Contractions from "./contractions";
+import createHistoryScreen from "./history-screen";
+
+let historyScreen = null;
+
+class ApplicationBehavior extends Behavior {
+    onPressBack(application) {
+        if (!historyScreen) return false;
+        application.replace(historyScreen.content, mainScreen);
+        historyScreen = null;
+        update();
+        return true;
+    }
+}
+
+class PlayIconBehavior extends Behavior {
+    onDraw(port) {
+        for (let x = 0; x < 12; x++) {
+            const inset = Math.floor(x * 8 / 12);
+            port.fillColor("white", x, inset, 1, 16 - inset * 2);
+        }
+    }
+}
 
 const history = new Contractions();
-const background = new Skin({fill: "black"});
-const divider = new Skin({fill: "gray"});
-const captionStyle = new Style({
-    font: "bold 14px Gothic", color: "silver", horizontal: "center",
-});
-const statusStyle = new Style({
-    font: "bold 18px Gothic", color: "white", horizontal: "center",
-});
-const timerStyle = new Style({
-    font: "42px Leco", color: "white", horizontal: "center",
-});
-const timeStyle = new Style({
-    font: "bold 24px Gothic", color: "white", horizontal: "center",
-});
+const {mainScreen, status, timer, currentTime, lastEndTime, lastDuration} = createMainScreen();
 
-const status = new Label(null, {
-    left: 8, right: 8, top: 0, height: 26, style: statusStyle,
-});
-const timer = new Label(null, {
-    left: 0, right: 0, top: 30, height: 58, style: timerStyle,
-});
-const currentTime = new Label(null, {
-    left: 0, right: 0, top: 12, height: 30, style: timeStyle,
-});
-const lastEndTime = new Label(null, {
-    left: 0, width: 78, bottom: 0, height: 30, style: timeStyle,
-});
-const lastDuration = new Label(null, {
-    right: 0, width: 78, bottom: 0, height: 30, style: timeStyle,
-});
+function createMainScreen() {
+    const divider = new Skin({fill: "gray"});
+    const iconSkin = new Skin({fill: "white"});
+    const footerBottom = screen.round ? 30 : 8;
+    const footerHeight = 50;
+    const iconAreaHeight = screen.height - footerBottom - footerHeight;
+    const iconRight = screen.round ? 20 : 8;
+    const captionStyle = new Style({font: "bold 14px Gothic", color: "silver", horizontal: "center"});
+    const statusStyle = new Style({font: "bold 18px Gothic", color: "white", horizontal: "center"});
+    const timerStyle = new Style({font: "42px Leco", color: "white", horizontal: "center"});
+    const timeStyle = new Style({font: "bold 24px Gothic", color: "white", horizontal: "center"});
+    const status = new Label(null, {left: 8, right: 8, top: 0, height: 26, style: statusStyle});
+    const timer = new Label(null, {left: 0, right: 0, top: 30, height: 58, style: timerStyle});
+    const currentTime = new Label(null, {left: 0, right: 0, top: 12, height: 30, style: timeStyle});
+    const lastEndTime = new Label(null, {left: 0, width: 78, bottom: 0, height: 30, style: timeStyle});
+    const lastDuration = new Label(null, {right: 0, width: 78, bottom: 0, height: 30, style: timeStyle});
 
-const application = new Application(null, {
-    skin: background,
-    displayListLength: 2048,
-    touchCount: 0,
-    pixels: screen.width * 4,
+    function iconTop(index, height) {
+        return Math.round(iconAreaHeight * (index + 0.5) / 3 - height / 2);
+    }
+
+    const mainScreen = new Container(null, {
+    left: 0, right: 0, top: 0, bottom: 0,
     contents: [
         currentTime,
+        new Container(null, {
+            right: iconRight,
+            top: iconTop(0, 12),
+            width: 16, height: 12,
+            contents: [
+                new Content(null, {left: 0, right: 0, top: 0, height: 2, skin: iconSkin}),
+                new Content(null, {left: 0, right: 0, top: 5, height: 2, skin: iconSkin}),
+                new Content(null, {left: 0, right: 0, top: 10, height: 2, skin: iconSkin}),
+            ],
+        }),
         new Container(null, {left: 0, right: 0, height: 110, contents: [status, timer],}),
+        new Port(null, {
+            right: iconRight, top: iconTop(1, 16), width: 12, height: 16,
+            Behavior: PlayIconBehavior,
+        }),
+        new Container(null, {
+            right: iconRight, top: iconTop(2, 16), width: 16, height: 16,
+            contents: [
+                new Content(null, {left: 0, right: 0, top: 7, height: 2, skin: iconSkin}),
+                new Content(null, {left: 7, width: 2, top: 0, bottom: 0, skin: iconSkin}),
+            ],
+        }),
         new Container(null, {
             left: screen.round ? 48 : 12,
             right: screen.round ? 48 : 12,
-            bottom: screen.round ? 30 : 8,
-            height: 50,
+            bottom: footerBottom,
+            height: footerHeight,
             contents: [
                 new Content(null, {left: 0, right: 0, top: 0, height: 1, skin: divider,}),
                 new Label(null, {left: 0, width: 78, top: 5, height: 14, style: captionStyle, string: "LAST END",}),
@@ -56,9 +88,12 @@ const application = new Application(null, {
             ],
         }),
     ],
-});
+    });
+    return {mainScreen, status, timer, currentTime, lastEndTime, lastDuration};
+}
 
 function update() {
+    if (historyScreen) return;
     const now = Math.floor(Date.now() / 1000);
     currentTime.string = clock(now);
     lastEndTime.string = clock(history.lastEnd);
@@ -75,12 +110,35 @@ function update() {
     }
 }
 
+function showHistory() {
+    historyScreen = createHistoryScreen(history, clock, duration);
+    application.replace(mainScreen, historyScreen.content);
+    historyScreen.update();
+}
+
+const application = new Application(null, {
+    Behavior: ApplicationBehavior,
+    skin: new Skin({fill: "black"}),
+    displayListLength: 2048,
+    touchCount: 0,
+    pixels: screen.width * 4,
+    contents: [mainScreen],
+});
+
 const button = new Button({
-    types: ["select"],
-    onPush(down) {
+    types: ["select", "up", "down"],
+    onPush(down, type) {
         if (!down) return;
-        history.toggle(Math.floor(Date.now() / 1000));
-        update();
+        if (historyScreen) {
+            if (type === "up" || type === "down") {
+                historyScreen.scroll(type === "down" ? 1 : -1);
+            }
+        } else if (type === "up") {
+            showHistory();
+        } else if (type === "select") {
+            history.toggle(Math.floor(Date.now() / 1000));
+            update();
+        }
     },
 });
 
