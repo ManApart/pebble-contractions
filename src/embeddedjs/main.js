@@ -2,11 +2,17 @@ import {} from "piu/MC";
 import Button from "pebble/button";
 import Contractions from "./contractions";
 import createHistoryScreen from "./history-screen";
+import createAddScreen from "./add-screen";
 
 let historyScreen = null;
+let addScreen = null;
 
 class ApplicationBehavior extends Behavior {
     onPressBack(application) {
+        if (addScreen) {
+            if (!addScreen.back()) closeAddScreen();
+            return true;
+        }
         if (!historyScreen) return false;
         if (historyScreen.cancelDelete()) return true;
         application.replace(historyScreen.content, mainScreen);
@@ -94,7 +100,7 @@ function createMainScreen() {
 }
 
 function update() {
-    if (historyScreen) return;
+    if (historyScreen || addScreen) return;
     const now = Math.floor(Date.now() / 1000);
     currentTime.string = clock(now);
     lastEndTime.string = clock(history.lastEnd);
@@ -117,6 +123,18 @@ function showHistory() {
     historyScreen.update();
 }
 
+function showAddScreen() {
+    addScreen = createAddScreen(history, pad);
+    application.replace(mainScreen, addScreen.content);
+    addScreen.update();
+}
+
+function closeAddScreen() {
+    application.replace(addScreen.content, mainScreen);
+    addScreen = null;
+    update();
+}
+
 const application = new Application(null, {
     Behavior: ApplicationBehavior,
     skin: new Skin({fill: "black"}),
@@ -132,7 +150,13 @@ const button = new Button({
     onPush(down, type, recognizer, count, repeat) {
         if (!down || recognizer !== "single") return;
         if (type === "select" && repeat) return;
-        if (historyScreen) {
+        if (addScreen) {
+            if (type === "up" || type === "down") {
+                addScreen.adjust(type === "up" ? 1 : -1);
+            } else if (type === "select" && addScreen.select()) {
+                closeAddScreen();
+            }
+        } else if (historyScreen) {
             if (type === "up" || type === "down") {
                 historyScreen.scroll(type === "down" ? 1 : -1);
             } else if (type === "select") {
@@ -140,6 +164,8 @@ const button = new Button({
             }
         } else if (type === "up" && !repeat) {
             showHistory();
+        } else if (type === "down" && !repeat) {
+            showAddScreen();
         } else if (type === "select") {
             history.toggle(Math.floor(Date.now() / 1000));
             update();

@@ -28,6 +28,24 @@ export default class Contractions {
         return this.lastEnd + total / (this.durations.length - first);
     }
 
+    add(start, duration) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        let index = 0;
+        while (index < this.durations.length && this.starts[index] < start) index++;
+        if (this.starts[index] === start) return;
+        insertAt(this.starts, index, start);
+        insertAt(this.durations, index, duration);
+        try {
+            localStorage.setItem(DURATIONS_KEY, JSON.stringify(this.durations));
+            localStorage.setItem(STARTS_KEY, JSON.stringify(this.starts));
+        } catch (error) {
+            removeAt(this.starts, index);
+            removeAt(this.durations, index);
+        }
+    }
+
     delete(index) {
         if (index < 0 || index >= this.durations.length) return;
         removeAt(this.starts, index);
@@ -49,8 +67,7 @@ export default class Contractions {
 
         values.push(value);
         try {
-            // Each action updates just one array: starting and stopping are
-            // independently persisted, with no separate active-state key.
+            // Each action updates just one array: starting and stopping are independently persisted
             localStorage.setItem(running ? DURATIONS_KEY : STARTS_KEY, JSON.stringify(values));
         } catch (error) {
             values.pop();
@@ -58,10 +75,17 @@ export default class Contractions {
     }
 }
 
-// Shift in place rather than allocating copies or splice result arrays.
 function removeAt(values, index) {
     for (let position = index; position < values.length - 1; position++) {
         values[position] = values[position + 1];
     }
     values.pop();
+}
+
+function insertAt(values, index, value) {
+    values.push(value);
+    for (let position = values.length - 1; position > index; position--) {
+        values[position] = values[position - 1];
+    }
+    values[index] = value;
 }

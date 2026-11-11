@@ -54,13 +54,17 @@ export default function createHistoryScreen(history, clock, duration) {
 
     function showConfirmation(index) {
         confirmation = new Container(null, {
-            left: inset, right: inset, height: 60,
+            left: inset, right: inset, height: 95,
             skin: new Skin({fill: "black", stroke: "white", borders: {left: 1, right: 1, top: 1, bottom: 1}}),
             contents: [
                 new Label(null, {left: 0, right: 0, top: 4, height: 26, style: titleStyle, string: "DELETE?"}),
                 new Label(null, {
                     left: 0, right: 0, top: 30, height: 26, style: valueStyle,
                     string: clock(history.starts[index]) + " / " + duration(history.durations[index]),
+                }),
+                new Label(null, {
+                    left: 0, right: 0, top: 65, height: 18, style: captionStyle,
+                    string: "SELECT: YES / BACK: NO",
                 }),
             ],
         });
