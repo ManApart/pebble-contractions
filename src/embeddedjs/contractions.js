@@ -18,14 +18,18 @@ export default class Contractions {
 
     get nextEstimate() {
         if (this.durations.length < 2) return null;
-        // Average the latest five end-to-start gaps
-        const first = Math.max(1, this.durations.length - 5);
+        const last = this.durations.length - 1;
+        const cutoff = this.starts[last] - 60 * 60;
+        let first = Math.max(0, this.durations.length - 5);
+        while (first < last && this.starts[first] < cutoff) first++;
+        if (first === last) return null;
+
         let total = 0;
-        for (let index = first; index < this.durations.length; index++) {
+        for (let index = first + 1; index <= last; index++) {
             const previousEnd = this.starts[index - 1] + this.durations[index - 1];
             total += this.starts[index] - previousEnd;
         }
-        return this.lastEnd + total / (this.durations.length - first);
+        return this.lastEnd + total / (last - first);
     }
 
     add(start, duration) {
