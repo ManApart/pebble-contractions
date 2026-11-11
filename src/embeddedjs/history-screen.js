@@ -60,7 +60,7 @@ export default function createHistoryScreen(history, clock, duration) {
                 new Label(null, {left: 0, right: 0, top: 4, height: 26, style: titleStyle, string: "DELETE?"}),
                 new Label(null, {
                     left: 0, right: 0, top: 30, height: 26, style: valueStyle,
-                    string: clock(history.starts[index]) + " / " + duration(history.durations[index]),
+                    string: clock(history.starts[index], true) + " / " + duration(history.durations[index]),
                 }),
                 new Label(null, {
                     left: 0, right: 0, top: 65, height: 18, style: captionStyle,
@@ -92,7 +92,7 @@ export default function createHistoryScreen(history, clock, duration) {
             for (const label of labels) label.state = state;
             if (rows[row].index !== index) {
                 rows[row].index = index;
-                labels[0].string = index >= 0 ? clock(history.starts[index]) : "";
+                labels[0].string = index >= 0 ? clock(history.starts[index], true) : "";
                 labels[1].string = index >= 0 ? duration(history.durations[index]) : "";
                 labels[2].string = index >= 0
                     ? (index > 0 ? duration(history.starts[index] - history.starts[index - 1]) : "--:--")
@@ -136,8 +136,8 @@ export default function createHistoryScreen(history, clock, duration) {
 
 function columns(style, strings, height) {
     return [
-        new Label(null, {left: 0, width: 54, top: 0, height, style, string: strings[0]}),
-        new Label(null, {width: 54, top: 0, height, style, string: strings[1]}),
-        new Label(null, {right: 0, width: 54, top: 0, height, style, string: strings[2]}),
+        new Label(null, {left: 0, width: 72, top: 0, height, style, string: strings[0]}),
+        new Label(null, {left: 72, width: 44, top: 0, height, style, string: strings[1]}),
+        new Label(null, {right: 0, width: 44, top: 0, height, style, string: strings[2]}),
     ];
 }

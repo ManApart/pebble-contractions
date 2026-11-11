@@ -2,7 +2,7 @@ import {} from "piu/MC";
 
 export default function createAddScreen(history, pad) {
     const opened = new Date();
-    const values = [opened.getHours(), opened.getMinutes(), 1, 0];
+    const values = [opened.getHours() % 12 || 12, opened.getMinutes(), opened.getHours() < 12 ? 0 : 1, 1, 0];
     let selected = 0;
     const inset = screen.round ? 48 : 12;
     const captionStyle = new Style({font: "bold 14px Gothic", color: "silver", horizontal: "center"});
@@ -21,17 +21,17 @@ export default function createAddScreen(history, pad) {
             string: row === 0 ? "START / HH:MM" : "LASTED / MM:SS",
         }));
         const pair = [];
-        for (let column = 0; column < 2; column++) {
+        for (let column = 0; column < (row === 0 ? 3 : 2); column++) {
             const label = new Label(null, {
-                left: column === 0 ? 0 : undefined,
-                right: column === 1 ? 0 : undefined,
-                width: 52, top: 0, height: 30, style: fieldStyle, skin: fieldSkin,
+                left: row === 0 ? (column === 2 ? 104 : column * 48) : column * 68,
+                width: row === 0 ? (column === 2 ? 48 : 40) : 52,
+                top: 0, height: 30, style: fieldStyle, skin: fieldSkin,
             });
             fields.push(label);
             pair.push(label);
         }
-        pair.push(new Label(null, {width: 12, top: 0, height: 30, style: fieldStyle, string: ":"}));
-        contents.push(new Container(null, {width: 120, top: top + 18, height: 30, contents: pair}));
+        pair.push(new Label(null, {left: row === 0 ? 40 : 54, width: 12, top: 0, height: 30, style: fieldStyle, string: ":"}));
+        contents.push(new Container(null, {width: row === 0 ? 152 : 120, top: top + 18, height: 30, contents: pair}));
     }
 
     const save = new Label(null, {
@@ -43,20 +43,23 @@ export default function createAddScreen(history, pad) {
 
     function update() {
         for (let index = 0; index < fields.length; index++) {
-            fields[index].string = pad(values[index]);
+            fields[index].string = index === 2 ? (values[index] === 0 ? "am" : "pm")
+                : index === 0 ? String(values[index]) : pad(values[index]);
             fields[index].state = selected === index ? 1 : 0;
         }
-        save.state = selected === 4 ? 1 : 0;
+        save.state = selected === 5 ? 1 : 0;
     }
 
     return {
         content,
         update,
         adjust(direction) {
-            if (selected === 4) {
-                selected = direction > 0 ? 3 : 0;
+            if (selected === 5) {
+                selected = direction > 0 ? 4 : 0;
+            } else if (selected === 0) {
+                values[0] = (values[0] - 1 + direction + 12) % 12 + 1;
             } else {
-                const limit = selected === 0 ? 24 : 60;
+                const limit = selected === 2 ? 2 : 60;
                 values[selected] = (values[selected] + direction + limit) % limit;
             }
             update();
@@ -68,14 +71,14 @@ export default function createAddScreen(history, pad) {
             return true;
         },
         select() {
-            if (selected < 4) {
+            if (selected < 5) {
                 selected++;
                 update();
                 return false;
             }
             const date = new Date(opened.getTime());
-            date.setHours(values[0], values[1], 0, 0);
-            const error = history.add(Math.floor(date.getTime() / 1000), values[2] * 60 + values[3]);
+            date.setHours(values[0] % 12 + values[2] * 12, values[1], 0, 0);
+            const error = history.add(Math.floor(date.getTime() / 1000), values[3] * 60 + values[4]);
             return !error;
         },
     };

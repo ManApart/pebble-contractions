@@ -48,7 +48,7 @@ function createMainScreen() {
     const status = new Label(null, {left: 8, right: 8, top: 0, height: 26, style: statusStyle});
     const timer = new Label(null, {left: 0, right: 0, top: 30, height: 58, style: timerStyle});
     const currentTime = new Label(null, {left: 0, right: 0, top: 12, height: 30, style: timeStyle});
-    const lastEndTime = new Label(null, {left: 0, width: 78, bottom: 0, height: 30, style: timeStyle});
+    const lastEndTime = new Label(null, {left: 0, width: 78, bottom: 0, height: 30, style: statusStyle});
     const lastDuration = new Label(null, {right: 0, width: 78, bottom: 0, height: 30, style: timeStyle});
 
     function iconTop(index, height) {
@@ -180,7 +180,8 @@ function pad(value) {
 function clock(timestamp) {
     if (timestamp === null) return "--:--";
     const date = new Date(timestamp * 1000);
-    return pad(date.getHours()) + ":" + pad(date.getMinutes());
+    return (date.getHours() % 12 || 12) + ":" + pad(date.getMinutes())
+        + (date.getHours() < 12 ? " am" : " pm");
 }
 
 function duration(seconds) {
