@@ -26,6 +26,8 @@ export default function setupExport(history) {
     }
 
     const message = new Message({
+        input: 128,
+        output: 512,
         keys: ["ExportId", "ExportOffset", "ExportTotal", "ExportData", "ExportError"],
         onReadable() {
             const request = this.read();
