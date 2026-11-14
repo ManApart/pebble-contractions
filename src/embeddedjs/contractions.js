@@ -69,6 +69,14 @@ export default class Contractions {
         }
     }
 
+    deleteAll() {
+        this.starts.length = 0;
+        this.durations.length = 0;
+        localStorage.setItem(STARTS_KEY, "[]");
+        localStorage.setItem(DURATIONS_KEY, "[]");
+        this.cancelWakeup();
+    }
+
     cancelWakeup() {
         const stored = localStorage.getItem(WAKEUP_KEY);
         if (stored === null) return;

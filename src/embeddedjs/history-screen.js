@@ -57,10 +57,11 @@ export default function createHistoryScreen(history, clock, duration) {
             left: inset, right: inset, height: 95,
             skin: new Skin({fill: "black", stroke: "white", borders: {left: 1, right: 1, top: 1, bottom: 1}}),
             contents: [
-                new Label(null, {left: 0, right: 0, top: 4, height: 26, style: titleStyle, string: "DELETE?"}),
+                new Label(null, {left: 0, right: 0, top: 4, height: 26, style: titleStyle, string: index < 0 ? "DELETE ALL?" :"DELETE?"}),
                 new Label(null, {
                     left: 0, right: 0, top: 30, height: 26, style: valueStyle,
-                    string: clock(history.starts[index], true) + " / " + duration(history.durations[index]),
+                    string: index < 0 ? ""
+                        : clock(history.starts[index], true) + " / " + duration(history.durations[index]),
                 }),
                 new Label(null, {
                     left: 0, right: 0, top: 65, height: 18, style: captionStyle,
@@ -78,28 +79,33 @@ export default function createHistoryScreen(history, clock, duration) {
 
     function update() {
         const count = history.durations.length;
-        selected = Math.max(0, Math.min(selected, count - 1));
-        offset = Math.min(offset, Math.max(0, count - rowCount));
+        const itemCount = count + 1;
+        selected = Math.max(0, Math.min(selected, itemCount - 1));
+        offset = Math.min(offset, Math.max(0, itemCount - rowCount));
         if (selected < offset) offset = selected;
         if (selected >= offset + rowCount) offset = selected - rowCount + 1;
         empty.visible = count === 0;
         for (let row = 0; row < rowCount; row++) {
-            const index = count - 1 - offset - row;
+            const item = offset + row;
+            const index = count - 1 - item;
             const {labels, container} = rows[row];
-            const state = index >= 0 && offset + row === selected ? 1 : 0;
+            const state = index >= -1 && offset + row === selected ? 1 : 0;
             container.state = state;
-            container.visible = index >= 0;
+            container.visible = index >= -1;
             for (const label of labels) label.state = state;
             if (rows[row].index !== index) {
                 rows[row].index = index;
-                labels[0].string = index >= 0 ? clock(history.starts[index], true) : "";
+                labels[0].coordinates = index === -1
+                    ? {left: 0, right: 0, top: 0, height: 28}
+                    : {left: 0, width: 72, top: 0, height: 28};
+                labels[0].string = index === -1 ? "DELETE ALL" : index >= 0 ? clock(history.starts[index], true) : "";
                 labels[1].string = index >= 0 ? duration(history.durations[index]) : "";
                 labels[2].string = index >= 0
                     ? (index > 0 ? duration(history.starts[index] - history.starts[index - 1]) : "--:--")
                     : "";
             }
         }
-        position.string = count ? `${selected + 1} / ${count}` : "";
+        position.string = selected === count ? "" : `${selected + 1} / ${count}`;
     }
 
     return {
@@ -107,21 +113,22 @@ export default function createHistoryScreen(history, clock, duration) {
         update,
         scroll(direction) {
             if (confirmation) return;
-            const next = Math.max(0, Math.min(selected + direction, history.durations.length - 1));
+            const itemCount = history.durations.length + 1;
+            const next = (selected + direction + itemCount) % itemCount;
             if (next === selected) return;
             selected = next;
             update();
         },
         select() {
             const count = history.durations.length;
-            if (!count) return;
             const index = count - 1 - selected;
             if (!confirmation) {
                 showConfirmation(index);
             } else {
                 // Release the dialog before allocating serialized history strings.
                 dismissConfirmation();
-                history.delete(index);
+                if (index < 0) history.deleteAll();
+                else history.delete(index);
                 for (const row of rows) row.index = null;
                 update();
             }
