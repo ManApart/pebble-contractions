@@ -20,8 +20,15 @@
       "watchface": false
     },
     "usesPermissions": [],
+    "manifestVersion": 2,
+    "capabilities": ["configurable"],
+    "configPage": "config.html",
     "messageKeys": [
-      "dummy"
+      "ExportId",
+      "ExportOffset",
+      "ExportTotal",
+      "ExportData",
+      "ExportError"
     ],
     "resources": {
       "media": []

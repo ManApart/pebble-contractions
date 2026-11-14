@@ -3,6 +3,7 @@ import Button from "pebble/button";
 import Contractions from "./contractions";
 import createHistoryScreen from "./history-screen";
 import createAddScreen from "./add-screen";
+import setupExport from "./export";
 
 let historyScreen = null;
 let addScreen = null;
@@ -32,6 +33,7 @@ class PlayIconBehavior extends Behavior {
 }
 
 const history = new Contractions();
+setupExport(history);
 const {mainScreen, status, timer, currentTime, lastEndTime, lastDuration} = createMainScreen();
 
 function createMainScreen() {

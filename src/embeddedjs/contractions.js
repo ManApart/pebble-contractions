@@ -53,6 +53,7 @@ export default class Contractions {
         } catch (error) {
             removeAt(this.starts, index);
             removeAt(this.durations, index);
+            return;
         }
     }
 
