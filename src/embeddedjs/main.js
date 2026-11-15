@@ -18,6 +18,7 @@ class ApplicationBehavior extends Behavior {
         if (historyScreen.cancelDelete()) return true;
         application.replace(historyScreen.content, mainScreen);
         historyScreen = null;
+        application.purge();
         update();
         return true;
     }
@@ -134,6 +135,7 @@ function showAddScreen() {
 function closeAddScreen() {
     application.replace(addScreen.content, mainScreen);
     addScreen = null;
+    application.purge();
     update();
 }
 
