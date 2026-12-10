@@ -2,3 +2,4 @@
 .lock-waf_linux_build
 build/
 node_modules
+images/
